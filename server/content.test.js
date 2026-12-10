@@ -990,3 +990,16 @@ test('destinations with different fields vouch for each other, and a real typo s
   assert.equal(typo.status, 422)
   assert.match(typo.json.label, /no field called “sbutitle”/)
 })
+
+
+test('preview metadata is fetched by pinned revision, not current template head', async () => {
+  const { m } = await publishFixture()
+  const mirror = JSON.stringify({ fixture: 'pinned' })
+  const stored = await cas.put(Buffer.from(mirror))
+  db.handle().prepare('UPDATE template_revisions SET mirror_hash = ? WHERE template_rev = ?').run(stored.hash, m.template_rev)
+  db.handle().prepare('UPDATE templates SET head_rev = NULL WHERE id = ?').run(m.template_id)
+  const r = await req('GET', '/api/template-revisions/' + encodeURIComponent(m.template_rev))
+  assert.equal(r.status, 200)
+  assert.equal(r.json.mirror_hash, stored.hash)
+  assert.equal((await req('GET', '/api/template-revisions/missing')).status, 404)
+})

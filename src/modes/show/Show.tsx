@@ -53,6 +53,7 @@ import {
   Tag,
 } from '../../components/console'
 import { useRundown } from './useRundown'
+import { OperatorPlaylist, type OperatorView } from './OperatorPlaylist'
 import type {
   Item,
   LayersSnapshot,
@@ -168,6 +169,21 @@ function RundownConsole({
     p.items.some((i) => i.entry_id === r.cursor?.entry),
   )
 
+  const [views, setViews] = useState<Record<string, OperatorView>>(() => {
+    try {
+      const stored = JSON.parse(localStorage.getItem('pmg.operatorViews') ?? '{}')
+      if (!stored || typeof stored !== 'object' || Array.isArray(stored)) return {}
+      return Object.fromEntries(Object.entries(stored).filter(([,v]) => ['advanced','songs','message'].includes(String(v)))) as Record<string, OperatorView>
+    } catch { return {} }
+  })
+  const view = views[cursorPlaylist?.id ?? ''] ?? 'advanced'
+  const changeView = (next: OperatorView) => {
+    if (!cursorPlaylist) return
+    const updated = { ...views, [cursorPlaylist.id]: next }
+    setViews(updated)
+    try { localStorage.setItem('pmg.operatorViews', JSON.stringify(updated)) } catch { /* optional preference */ }
+  }
+
   if (!r.rundown) return null
 
   // A running position per entry, so the rail reads like a cue sheet.
@@ -176,7 +192,7 @@ function RundownConsole({
   for (const it of r.running) numbered.set(it.entry_id, String(++position).padStart(2, '0'))
 
   return (
-    <div className="show-console">
+    <div className={`show-console operator-view--${view}`}>
       <div className="console__toolbar">
         <div className="console__toolbar-group">
           {/* One rundown is a tag; several is a choice. A booth that cannot
@@ -205,6 +221,13 @@ function RundownConsole({
               : 'Arrows arm items. Press Take to go on air.'}
           </span>
         </div>
+        <label className="operator-view-picker">Operator view
+          <select aria-label="Operator view" value={view} onChange={e=>changeView(e.target.value as OperatorView)}>
+            <option value="advanced">Advanced console</option>
+            <option value="songs">Songs</option>
+            <option value="message">Message</option>
+          </select>
+        </label>
         <ClearAll nodeId={node.node_id} outputId={outputId} disabled={!node.reachable} onProblem={r.setProblem} />
       </div>
 
@@ -289,7 +312,7 @@ function RundownConsole({
             reachable={node.reachable}
             onProblem={r.setProblem}
           />
-          {cursorPlaylist && cursorPlaylist.items.length > 1 ? (
+          {cursorPlaylist && cursorPlaylist.items.length > 0 ? (
             <div className="show-console__grid-wrap">
               {r.sections.length > 1 ? (
                 <div className="show-console__sections" role="group" aria-label="Sections">
@@ -305,6 +328,7 @@ function RundownConsole({
                   ))}
                 </div>
               ) : null}
+              {view === 'advanced' ? (
               <div className="show-console__grid">
                 {cursorPlaylist.items.map((it, n) => {
                   const cursorIdx = cursorPlaylist.items.findIndex(
@@ -337,6 +361,10 @@ function RundownConsole({
                   )
                 })}
               </div>
+              ) : <OperatorPlaylist items={cursorPlaylist.items} view={view} cursor={r.cursor?.entry}
+                onAir={r.onAir} follow={r.follow} reachable={node.reachable} outputName={outputId}
+                onSelect={r.jumpEntry} />}
+
             </div>
           ) : null}
         </div>

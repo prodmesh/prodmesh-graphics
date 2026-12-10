@@ -27,6 +27,13 @@ export const router = express.Router()
 const fail = (res, status, error, label, detail) =>
   res.status(status).json({ error, label, ...(detail ? { detail } : {}) })
 
+// Immutable revision metadata for content previews. Never substitutes head_rev.
+router.get('/api/template-revisions/:rev', (req, res) => {
+  const row = handle().prepare('SELECT template_rev, mirror_hash FROM template_revisions WHERE template_rev = ?').get(req.params.rev)
+  if (!row) return fail(res, 404, 'not_found', 'This pinned template revision is unavailable.')
+  res.json(row)
+})
+
 router.get('/api/templates', (_req, res) => {
   const rows = handle()
     .prepare(
