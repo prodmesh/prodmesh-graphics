@@ -185,3 +185,23 @@
   font-weight: 600;
   padding: 0 26px 0 8px;
 }
+
+/* Private operator views: content recognition, with confirmed program retained. */
+.operator-view-picker { display:flex; gap:8px; align-items:center; font-size:12px; white-space:nowrap; }
+.operator-view-picker select,.operator-playlist select { color:inherit; background:var(--pm-bg,#141a22); border:1px solid #465466; padding:6px; border-radius:5px; }
+.operator-view--songs .show-console__well,.operator-view--message .show-console__well { height:230px; min-height:180px; flex:0 0 230px; }
+.operator-view--songs .show-console__grid-wrap,.operator-view--message .show-console__grid-wrap { flex:1; max-height:none; overflow:auto; }
+.operator-playlist { padding:12px; }
+.operator-playlist__heading { display:flex; justify-content:space-between; gap:12px; align-items:center; font-size:12px; color:#aeb8c5; margin-bottom:12px; }
+.operator-playlist__cards { display:grid; grid-template-columns:repeat(auto-fill,minmax(230px,1fr)); gap:12px; }
+.operator-card { color:#f0f3f7; background:#1c2430; text-align:left; border:2px solid #354354; border-radius:8px; padding:12px; display:flex; flex-direction:column; gap:10px; cursor:pointer; min-width:0; }
+.operator-card:hover { background:#253140; }
+.operator-card:focus-visible { outline:3px solid #c4eaff; outline-offset:3px; }
+.operator-card--selected { border-color:#6ec5ed; box-shadow:0 0 0 1px #6ec5ed; }
+.operator-card:disabled { opacity:.5; cursor:not-allowed; }
+.operator-card__top,.operator-card__foot { font-size:11px; display:flex; justify-content:space-between; gap:8px; flex-wrap:wrap; color:#afbdcd; }
+.operator-card__live { color:#ffb7af; border:1px solid #9a554d; padding:1px 4px; border-radius:4px; }
+.operator-card__words { white-space:pre-wrap; font-size:20px; line-height:1.4; min-height:110px; display:flex; align-items:center; overflow-wrap:anywhere; }
+.operator-thumbnail { aspect-ratio:16/9; width:100%; background:repeating-conic-gradient(#1c2029 0% 25%,#262d37 0% 50%) 50%/18px 18px; display:grid; place-items:center; }
+.operator-thumbnail canvas { grid-area:1/1; width:100%; height:100%; object-fit:contain; }
+.operator-thumbnail span { grid-area:1/1; padding:10px; font-size:12px; color:#c9d4e1; text-align:center; }

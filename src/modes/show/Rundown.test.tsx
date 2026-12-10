@@ -10,7 +10,7 @@
  */
 
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
-import { act, render, screen, waitFor, within } from '@testing-library/react'
+import { act, render, screen, waitFor, within, fireEvent } from '@testing-library/react'
 import { Show } from './Show'
 import { _reset as resetQuery } from '../../lib/useQuery'
 import { _reset as resetStream } from '../../lib/stream'
@@ -97,6 +97,8 @@ const serve = () => {
 }
 
 beforeEach(() => {
+  localStorage.clear()
+  resetApi()
   resetQuery()
   resetStream()
   topicValues = {}
@@ -448,4 +450,45 @@ test('a repeated item is three places, and the cursor marks only the one it is o
     RUNDOWN.playlists[0]!.items = before
     RUNDOWN.cursor = cursorBefore
   }
+})
+
+
+describe('private operator views through Show', () => {
+  test('switching views changes no cursor or cue, and the advanced console remains available', async () => {
+    const calls = serve()
+    await paint()
+    fireEvent.change(screen.getByLabelText('Operator view'), { target: { value: 'songs' } })
+    expect(screen.getByRole('region', { name: 'Songs playlist' })).toBeDefined()
+    expect(calls.some(c => c.url.includes('/cursor') || c.url.includes('/api/cue'))).toBe(false)
+    fireEvent.change(screen.getByLabelText('Operator view'), { target: { value: 'advanced' } })
+    expect(screen.queryByRole('region', { name: 'Songs playlist' })).toBeNull()
+    expect(screen.getByRole('region', { name: 'Rundown' })).toBeDefined()
+  })
+  test('a Songs card in Cue selects its entry without taking or claiming output', async () => {
+    const calls = serve()
+    await paint()
+    fireEvent.change(screen.getByLabelText('Operator view'), { target: { value: 'songs' } })
+    await act(async () => { screen.getByRole('button', { name: 'Select Welcome' }).click() })
+    expect(calls.find(c => c.url.includes('/cursor'))?.body).toEqual({ entry: 'e-i1' })
+    expect(calls.some(c => c.url.includes('/api/cue'))).toBe(false)
+    expect(screen.queryByText(/Confirmed on/)).toBeNull()
+  })
+  test('a Songs card in Follow takes its item but only node state gets a confirmed badge', async () => {
+    setMode('follow')
+    const calls = serve()
+    topicValues['output:out-0:layers'] = layersWith([{ item_id: 'i2', item_label: 'Pastor Dan' }])
+    await paint()
+    fireEvent.change(screen.getByLabelText('Operator view'), { target: { value: 'songs' } })
+    await act(async () => { screen.getByRole('button', { name: 'Take Welcome' }).click() })
+    const cue = calls.find(c => c.url.includes('/api/cue'))
+    expect(cue).toBeDefined()
+    expect((cue!.body as {item: string}).item).toBe('i1')
+    expect(within(screen.getByRole('button', { name: 'Take Welcome' })).queryByText(/Confirmed on/)).toBeNull()
+    expect(within(screen.getByRole('button', { name: 'Take Pastor Dan' })).getByText(/Confirmed on/)).toBeDefined()
+  })
+  test('an invalid saved view falls back to the advanced console', async () => {
+    localStorage.setItem('pmg.operatorViews', '{"p1":"removed-mode"}')
+    serve(); await paint()
+    expect((screen.getByLabelText('Operator view') as HTMLSelectElement).value).toBe('advanced')
+  })
 })

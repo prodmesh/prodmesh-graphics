@@ -30,6 +30,7 @@ let app, spec
  * different statements and only one of them is a decision.
  */
 const NOT_PUBLIC = new Map([
+  ['GET /api/template-revisions/:rev', 'Read-only pinned content preview metadata for the operator UI.'],
   ['GET /api/health/public', 'Unauthenticated liveness for a load balancer. No content.'],
   ['GET /api/auth/me', 'Session plumbing for the browser (ADR 0013).'],
   ['POST /api/auth/login', 'Session plumbing for the browser.'],
